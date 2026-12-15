@@ -15,8 +15,8 @@ Image: `ghcr.io/eretuk/docker-rustic-backup:<version>` (linux/amd64, linux/arm64
 | `prune` | cron runs `prune.sh`: `forget $PRUNE_POLICY`, `prune`, `check $CHECK_ARGS` |
 | `restore` | stays idle; run `docker exec -it <container> /usr/local/bin/restore.sh` for an interactive restore |
 
-On start the container writes `/etc/rustic/rustic.toml` (opendal S3 backend) and creates the bucket with `mc` if it
-does not exist.
+On start the container writes `/etc/rustic/rustic.toml` (opendal S3 backend) and creates the bucket if it does not
+exist (plain S3 API calls signed by `curl --aws-sigv4`, path-style URLs; no MinIO client needed).
 
 ## Environment
 
@@ -40,9 +40,8 @@ Mount a volume at `/root/.cache/rustic` for the cache. See [docker-compose.examp
 
 ## Versions, builds and releases
 
-- `Dockerfile` pins `RUSTIC_VERSION` (bumped by Renovate) and `MC_VERSION` (MinIO AIStor channel, bumped by hand).
-  Both downloads are checked against their published sha256 sums.
-- **Pull requests** are built for both platforms and smoke-tested (`rustic`/`mc` run, scripts parse). Nothing is pushed.
+- `Dockerfile` pins `RUSTIC_VERSION` (bumped by Renovate); the download is checked against its published sha256 sum.
+- **Pull requests** are built for both platforms and smoke-tested (rustic runs, curl supports SigV4, scripts parse). Nothing is pushed.
 - **Merge to `main`** that touches `Dockerfile` or `*.sh` → [release.yml](.github/workflows/release.yml) tags the next
   patch version (`v0.2.15` → `v0.2.16`), creates a GitHub release, and pushes `:<version>` and `:latest`.
   Add `[skip release]` to the commit message to merge without releasing.
