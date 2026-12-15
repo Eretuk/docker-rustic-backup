@@ -70,14 +70,23 @@ for path in $BACKUP_PATHS; do
 done
 
 echo "$(date): --> Starting backup process for paths: ${BACKUP_PATHS}"
-rustic backup ${BACKUP_PATHS}
-STATUS=$?
+# rustic >= 0.12 (like restic) exits with 3 when the snapshot was saved but some source files could not be read:
+# that is a warning, not a failed backup.
+STATUS=0
+rustic backup ${BACKUP_PATHS} || STATUS=$?
 
-if [ $STATUS -ne 0 ]; then
+WARNING=""
+if [ $STATUS -eq 3 ]; then
+    WARNING="Backup saved, but some source files could not be read (rustic exit code 3). Check the container logs."
+    echo "$(date): !!! WARNING: ${WARNING}"
+elif [ $STATUS -ne 0 ]; then
     echo "$(date): !!! BACKUP FAILED (exit code $STATUS) !!!"
+    send_notification "failure" "Rustic backup failed (exit code $STATUS). Check container logs for details."
+    trap - ERR
     exit 1
+else
+    echo "$(date): Backup successfully completed."
 fi
-echo "$(date): Backup successfully completed."
 
 # --- Optional Cache Cleanup ---
 if [ -n "$CACHE_CLEANUP_DAYS" ] && [ "$CACHE_CLEANUP_DAYS" -gt 0 ]; then
@@ -90,5 +99,9 @@ echo "$(date): --- ALL BACKUP TASKS COMPLETED SUCCESSFULLY. ---"
 # ----------------------------------------------------
 # 4. SEND SUCCESS NOTIFICATION
 # ----------------------------------------------------
-# The trap above handles failures, so if we reach this point, the backup was successful.
-send_notification "success" "Rustic backup completed successfully."
+# The trap above handles failures, so if we reach this point, the backup was saved.
+if [ -n "$WARNING" ]; then
+    send_notification "warning" "$WARNING"
+else
+    send_notification "success" "Rustic backup completed successfully."
+fi
