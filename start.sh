@@ -145,6 +145,6 @@ elif [ "$CONTAINER_ROLE" = "restore" ]; then
     exec tail -f /dev/null
 
 else
-    echo "ERROR: Invalid CONTAINER_ROLE specified: '${CONTAINER_ROLE}'. Use 'backup' or 'restore'."
+    echo "ERROR: Invalid CONTAINER_ROLE specified: '${CONTAINER_ROLE}'. Use 'backup', 'prune' or 'restore'."
     exit 1
 fi
