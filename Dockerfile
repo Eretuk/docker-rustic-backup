@@ -9,7 +9,8 @@ ARG TARGETARCH
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# upgrade: pick up Debian security fixes that are not in the base image yet (glibc etc.)
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     cron bash curl tzdata ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
