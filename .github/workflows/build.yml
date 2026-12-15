@@ -50,7 +50,7 @@ jobs:
             type=raw,value=latest,enable=${{ env.PUSH }}
             type=ref,event=pr
 
-      # Smoke test on amd64 before anything is pushed: the binaries run and the scripts parse
+      # Smoke test on amd64 before anything is pushed: rustic runs, curl can sign S3 requests, the scripts parse
       - name: Build for test (amd64)
         uses: docker/build-push-action@v7
         with:
@@ -64,7 +64,8 @@ jobs:
       - name: Smoke test
         run: |
           docker run --rm --entrypoint rustic rustic-backup:test --version
-          docker run --rm --entrypoint mc rustic-backup:test --version
+          docker run --rm --entrypoint curl rustic-backup:test --version | grep -q .
+          docker run --rm --entrypoint bash rustic-backup:test -c 'curl --help all | grep -q -- --aws-sigv4'
           docker run --rm --entrypoint bash rustic-backup:test -c 'for f in /start.sh /usr/local/bin/*.sh; do bash -n "$f" || exit 1; done'
           # without RUSTIC_PASSWORD start.sh must refuse to start
           if docker run --rm rustic-backup:test; then echo "start.sh ran without RUSTIC_PASSWORD"; exit 1; fi
