@@ -2,20 +2,27 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    ":dependencyDashboard"
+    ":dependencyDashboard",
+    "helpers:pinGitHubActionDigests"
   ],
-  "description": "rustic, the Debian base image and GitHub Actions. A merged PR is released automatically (release.yml: next patch tag → ghcr.io image), and the homelab repo then gets its own Renovate PR for the new image tag.",
+  "description": "rustic, the Debian base image and GitHub Actions. A merged PR is released automatically (release.yml: next patch tag → ghcr.io image), and the homelab repo then gets its own Renovate PR for the new image tag. Actions are pinned to commit SHAs (supply-chain safety); Renovate updates the SHA and the version comment together.",
   "timezone": "Europe/Warsaw",
-  "labels": ["renovate"],
+  "labels": [
+    "renovate"
+  ],
   "commitMessagePrefix": "renovate:",
   "minimumReleaseAge": "3 days",
   "automergeType": "pr",
-  "automergeSchedule": ["* 9-20 * * *"],
+  "automergeSchedule": [
+    "* 9-20 * * *"
+  ],
   "customManagers": [
     {
       "description": "ARG versions in the Dockerfile marked with a '# renovate:' comment (rustic)",
       "customType": "regex",
-      "managerFilePatterns": ["/^Dockerfile$/"],
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?\\s+ARG \\S+?=(?<currentValue>\\S+)"
       ]
@@ -24,21 +31,39 @@
   "packageRules": [
     {
       "description": "GitHub Actions: minor/patch merge themselves once the PR build passes",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
       "automerge": true
     },
     {
       "description": "Debian base image: digest refreshes (security updates within trixie) merge themselves",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["debian"],
-      "matchUpdateTypes": ["digest", "patch", "minor"],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "debian"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "patch",
+        "minor"
+      ],
       "automerge": true
     },
     {
       "description": "rustic: patch releases merge themselves; 0.x minors (0.12 → 0.13) can be breaking, so they wait for a human",
-      "matchPackageNames": ["rustic-rs/rustic"],
-      "matchUpdateTypes": ["patch"],
+      "matchPackageNames": [
+        "rustic-rs/rustic"
+      ],
+      "matchUpdateTypes": [
+        "patch"
+      ],
       "automerge": true
     }
   ]

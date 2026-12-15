@@ -4,6 +4,9 @@
 # Exit immediately if any command fails
 set -e
 
+# Every file this script writes holds secrets (password, S3 keys): readable by root only
+umask 077
+
 # --- 0. Sanitize and Persist ALL Environment Variables ---
 # Create a profile script that will be sourced by all new shells.
 # This ensures that `docker exec` sessions get the sanitized environment.
@@ -40,15 +43,17 @@ for VAR_NAME in "${VARS_TO_SANITIZE[@]}"; do
     export "${VAR_NAME}"="${SANITIZED_VALUE}"
     
     # Write the export command to the profile script for future sessions
-    echo "export ${VAR_NAME}=\"${SANITIZED_VALUE}\"" >> "${ENV_SCRIPT}"
+    # %q quotes the value for bash, so $, ` and \ in a password stay literal when the file is sourced
+    printf 'export %s=%q\n' "${VAR_NAME}" "${SANITIZED_VALUE}" >> "${ENV_SCRIPT}"
 done
 
-chmod +x "${ENV_SCRIPT}"
+chmod 600 "${ENV_SCRIPT}"
 echo "Environment sanitized and persisted."
 
 # --- Persist environment for Cron ---
 # Save the sanitized environment to a file that the cron daemon will read.
 printenv > /etc/environment
+chmod 600 /etc/environment
 echo "Environment saved for cron."
 
 # --- 1. Determine Container Role ---
@@ -70,19 +75,22 @@ if [ -n "$S3_ENDPOINT" ] && [ -n "$S3_BUCKET" ] && [ -n "$AWS_ACCESS_KEY_ID" ] &
     S3_REGION=${S3_REGION:-"us-east-1"}
 
     # --- Create rustic config file ---
+    # toml_str: TOML basic string with \ and " escaped, so any password/key characters survive
+    toml_str() { local v=${1//\\/\\\\}; v=${v//\"/\\\"}; printf '"%s"' "$v"; }
     mkdir -p /etc/rustic
     cat <<EOF > /etc/rustic/rustic.toml
 [repository]
 repository = "opendal:s3"
-password = "${RUSTIC_PASSWORD}"
+password = $(toml_str "${RUSTIC_PASSWORD}")
 
 [repository.options]
-endpoint = "${S3_ENDPOINT}"
-bucket = "${S3_BUCKET}"
-region = "${S3_REGION}"
-access_key_id = "${AWS_ACCESS_KEY_ID}"
-secret_access_key = "${AWS_SECRET_ACCESS_KEY}"
+endpoint = $(toml_str "${S3_ENDPOINT}")
+bucket = $(toml_str "${S3_BUCKET}")
+region = $(toml_str "${S3_REGION}")
+access_key_id = $(toml_str "${AWS_ACCESS_KEY_ID}")
+secret_access_key = $(toml_str "${AWS_SECRET_ACCESS_KEY}")
 EOF
+    chmod 600 /etc/rustic/rustic.toml
     echo "Rustic config created at /etc/rustic/rustic.toml"
 
     # --- Check and Create S3 Bucket ---
